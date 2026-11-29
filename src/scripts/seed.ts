@@ -51,15 +51,20 @@ const PERMISOS = [
     { codigo: "recursos.deshabilitar", nombre: "Deshabilitar recursos", descripcion: "Activar/inactivar recursos", modulo: "RECURSOS" },
     // ESTUDIANTES (HU-01)
     { codigo: "estudiantes.consultar", nombre: "Consultar estudiantes", descripcion: "Listar estudiantes, buscar por código único y consultar por grupo", modulo: "ESTUDIANTES" },
+    { codigo: "estudiantes.actualizar", nombre: "Actualizar estudiantes", descripcion: "Corregir nombres, apellidos y grupo de un estudiante", modulo: "ESTUDIANTES" },
+    { codigo: "estudiantes.eliminar", nombre: "Eliminar estudiantes", descripcion: "Sacar un estudiante del listado activo", modulo: "ESTUDIANTES" },
     // GRUPOS (HU-03 y HU-06)
     { codigo: "grupos.consultar", nombre: "Consultar grupos", descripcion: "Listar los grupos disponibles para seleccionar", modulo: "GRUPOS" },
     // EJERCICIOS (HU-04, HU-06 y HU-14)
     { codigo: "ejercicios.crear", nombre: "Registrar ejercicios", descripcion: "Registrar un ejercicio de emergencia", modulo: "EJERCICIOS" },
     { codigo: "ejercicios.consultar", nombre: "Consultar ejercicios", descripcion: "Consultar ejercicios y grupos seleccionados ya guardados", modulo: "EJERCICIOS" },
     { codigo: "ejercicios.seleccionarGrupo", nombre: "Seleccionar grupo del ejercicio", descripcion: "Asociar el grupo que se está verificando a un ejercicio", modulo: "EJERCICIOS" },
+    { codigo: "ejercicios.actualizar", nombre: "Actualizar ejercicios", descripcion: "Corregir los datos de un ejercicio de emergencia", modulo: "EJERCICIOS" },
+    { codigo: "ejercicios.eliminar", nombre: "Eliminar ejercicios", descripcion: "Eliminar un ejercicio y sus verificaciones", modulo: "EJERCICIOS" },
     // VERIFICACIONES (HU-07 y HU-14)
     { codigo: "verificaciones.registrar", nombre: "Registrar verificaciones", descripcion: "Registrar la verificación de un estudiante en un ejercicio", modulo: "VERIFICACIONES" },
     { codigo: "verificaciones.consultar", nombre: "Consultar verificaciones", descripcion: "Consultar las verificaciones confirmadas de un ejercicio", modulo: "VERIFICACIONES" },
+    { codigo: "verificaciones.eliminar", nombre: "Quitar verificaciones", descripcion: "Desmarcar la verificación registrada de un estudiante", modulo: "VERIFICACIONES" },
 ] as const;
 
 async function seedPermisos() {
@@ -100,6 +105,11 @@ async function seedRolPermisos() {
         "ejercicios.seleccionarGrupo",
         "verificaciones.registrar",
         "verificaciones.consultar",
+        "verificaciones.eliminar",
+        "estudiantes.actualizar",
+        "estudiantes.eliminar",
+        "ejercicios.actualizar",
+        "ejercicios.eliminar",
     ]);
     const permisosUser = permisos.filter((p) => permisosOperativos.has(p.codigo));
     await prisma.rolPermiso.createMany({

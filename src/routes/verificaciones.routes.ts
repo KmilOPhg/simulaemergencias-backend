@@ -2,7 +2,11 @@ import { Router } from "express";
 import { body, param, query } from "express-validator";
 import asyncWrapper from "../utils/AsyncWrapper";
 import { authenticateToken, checkPermissions, validateRequest } from "../middlewares/auth.middleware";
-import { listarVerificacionesController, registrarVerificacionController } from "../controllers/verificaciones.controller";
+import {
+    eliminarVerificacionController,
+    listarVerificacionesController,
+    registrarVerificacionController,
+} from "../controllers/verificaciones.controller";
 
 const router = Router({ mergeParams: true });
 
@@ -30,5 +34,11 @@ router.post("/", [
         .trim()
         .isLength({ max: 500 }).withMessage("La observación no puede superar 500 caracteres"),
 ], validateRequest, authenticateToken, checkPermissions(["verificaciones.registrar"]), asyncWrapper(registrarVerificacionController));
+
+// DELETE /api/ejercicios/:ejercicioId/verificaciones/:estudianteId
+router.delete("/:estudianteId", [
+    param("ejercicioId").isInt({ min: 1 }).withMessage("El id del ejercicio debe ser un entero mayor o igual a 1"),
+    param("estudianteId").isInt({ min: 1 }).withMessage("El id del estudiante debe ser un entero mayor o igual a 1"),
+], validateRequest, authenticateToken, checkPermissions(["verificaciones.eliminar"]), asyncWrapper(eliminarVerificacionController));
 
 export default router;

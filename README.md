@@ -87,7 +87,7 @@ POST /api/auth/login
 
 Usa el `token` devuelto como `Authorization: Bearer <token>` en las demás peticiones.
 
-El rol `user` puede consultar estudiantes y grupos, registrar y consultar ejercicios, seleccionar el grupo del ejercicio y registrar o consultar verificaciones. El rol `admin` tiene todos los permisos.
+El rol `user` puede consultar, corregir y retirar estudiantes, registrar, corregir y eliminar ejercicios, seleccionar el grupo del ejercicio y registrar, consultar o desmarcar verificaciones. El rol `admin` tiene todos los permisos.
 
 ## SimulaEmergencias (flujo Must have)
 
@@ -116,12 +116,17 @@ Todos requieren `Authorization: Bearer <token>`.
 | Historia | Método y ruta | Permiso |
 | --- | --- | --- |
 | HU-01 | `GET /api/estudiantes?page=1&limit=20` | `estudiantes.consultar` |
+| — | `PATCH /api/estudiantes/{id}` | `estudiantes.actualizar` |
+| — | `DELETE /api/estudiantes/{id}` | `estudiantes.eliminar` |
 | HU-02 | `GET /api/estudiantes/codigo/AGAPE-001` | `estudiantes.consultar` |
 | HU-03 | `GET /api/estudiantes?grupoId=1` y `GET /api/grupos/{grupoId}/estudiantes` | `estudiantes.consultar` |
 | HU-06 | `GET /api/grupos` | `grupos.consultar` |
 | HU-04 | `POST /api/ejercicios` | `ejercicios.crear` |
+| — | `PATCH /api/ejercicios/{id}` | `ejercicios.actualizar` |
+| — | `DELETE /api/ejercicios/{id}` | `ejercicios.eliminar` |
 | HU-06 | `POST /api/ejercicios/{ejercicioId}/grupos` | `ejercicios.seleccionarGrupo` |
 | HU-07 | `POST /api/ejercicios/{ejercicioId}/verificaciones` | `verificaciones.registrar` |
+| — | `DELETE /api/ejercicios/{ejercicioId}/verificaciones/{estudianteId}` | `verificaciones.eliminar` |
 | HU-08 | `GET /api/ejercicios/{ejercicioId}/estado` | `verificaciones.consultar` |
 | HU-09, HU-10, HU-15 | `GET /api/ejercicios/{ejercicioId}/consolidado` | `verificaciones.consultar` |
 | HU-05, HU-11 | `GET /api/resultados/historial` | `ejercicios.consultar` |
