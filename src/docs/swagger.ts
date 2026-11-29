@@ -566,6 +566,40 @@ export const swaggerDocument = {
         },
       },
     },
+    "/estudiantes/{id}": {
+      patch: {
+        tags: ["Estudiantes"],
+        summary: "Corregir nombres, apellidos y grupo",
+        description: "Requiere `estudiantes.actualizar`. El código único no cambia. Si el estudiante cambia de grupo, sus verificaciones quedan asociadas al grupo nuevo.",
+        security: bearerAuth,
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["nombres", "apellidos", "grupoId"],
+                properties: {
+                  nombres: { type: "string", maxLength: 120 },
+                  apellidos: { type: "string", maxLength: 120 },
+                  grupoId: { type: "integer", minimum: 1 },
+                },
+              },
+            },
+          },
+        },
+        responses: { "200": { description: "Estudiante actualizado" }, "400": respuestaError, "401": respuestaError, "403": respuestaError, "404": respuestaError },
+      },
+      delete: {
+        tags: ["Estudiantes"],
+        summary: "Eliminar un estudiante del listado activo",
+        description: "Requiere `estudiantes.eliminar`. El estudiante deja de aparecer en consultas. Las verificaciones guardadas se conservan y dejan de contarse.",
+        security: bearerAuth,
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+        responses: { "200": { description: "Estudiante eliminado del listado" }, "401": respuestaError, "403": respuestaError, "404": respuestaError },
+      },
+    },
     "/grupos": {
       get: {
         tags: ["Grupos"],
@@ -713,6 +747,41 @@ export const swaggerDocument = {
           "404": respuestaError,
         },
       },
+      patch: {
+        tags: ["Ejercicios"],
+        summary: "Corregir un ejercicio guardado",
+        description: "Requiere `ejercicios.actualizar`. Reemplaza nombre, fecha, escenario y los datos opcionales. El responsable original se conserva.",
+        security: bearerAuth,
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["nombre", "fecha", "tipoEscenario"],
+                properties: {
+                  nombre: { type: "string", minLength: 3, maxLength: 150 },
+                  fecha: { type: "string", format: "date" },
+                  tipoEscenario: { $ref: "#/components/schemas/TipoEscenario" },
+                  horaInicio: { type: "string", description: "Opcional. HH:mm. Vacío borra la hora guardada." },
+                  lugar: { type: "string", maxLength: 200 },
+                  descripcion: { type: "string", maxLength: 2000 },
+                },
+              },
+            },
+          },
+        },
+        responses: { "200": { description: "Ejercicio actualizado" }, "400": respuestaError, "401": respuestaError, "403": respuestaError, "404": respuestaError },
+      },
+      delete: {
+        tags: ["Ejercicios"],
+        summary: "Eliminar un ejercicio",
+        description: "Requiere `ejercicios.eliminar`. Borra el ejercicio, los grupos seleccionados y las verificaciones de ese ejercicio.",
+        security: bearerAuth,
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+        responses: { "200": { description: "Ejercicio eliminado" }, "401": respuestaError, "403": respuestaError, "404": respuestaError },
+      },
     },
     "/ejercicios/{ejercicioId}/grupos": {
       get: {
@@ -844,6 +913,19 @@ export const swaggerDocument = {
           "404": respuestaError,
           "409": respuestaError,
         },
+      },
+    },
+    "/ejercicios/{ejercicioId}/verificaciones/{estudianteId}": {
+      delete: {
+        tags: ["Verificaciones"],
+        summary: "Desmarcar la verificación de un estudiante",
+        description: "Requiere `verificaciones.eliminar`. Quita la fila guardada. El estudiante vuelve a pendiente, y pendiente no significa que esté ausente.",
+        security: bearerAuth,
+        parameters: [
+          { name: "ejercicioId", in: "path", required: true, schema: { type: "integer", minimum: 1 } },
+          { name: "estudianteId", in: "path", required: true, schema: { type: "integer", minimum: 1 } },
+        ],
+        responses: { "200": { description: "Verificación desmarcada" }, "401": respuestaError, "403": respuestaError, "404": respuestaError },
       },
     },
     "/ejercicios/{ejercicioId}/estado": {

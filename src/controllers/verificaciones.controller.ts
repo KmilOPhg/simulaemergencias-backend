@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { sendSuccessResponse } from "../utils/JSONResponse";
 import { AppError } from "../utils/AppError";
 import { AuthenticatedRequest } from "../middlewares/auth.middleware";
-import { listarVerificaciones, registrarVerificacion } from "../services/verificaciones";
+import { eliminarVerificacion, listarVerificaciones, registrarVerificacion } from "../services/verificaciones";
 
 export const listarVerificacionesController = async (req: Request, res: Response) => {
     const data = await listarVerificaciones(Number(req.params.ejercicioId), {
@@ -27,4 +27,9 @@ export const registrarVerificacionController = async (req: Request, res: Respons
         observacion: req.body.observacion,
     });
     return sendSuccessResponse(res, 201, "Verificación del estudiante registrada correctamente", data);
+};
+
+export const eliminarVerificacionController = async (req: Request, res: Response) => {
+    const data = await eliminarVerificacion(Number(req.params.ejercicioId), Number(req.params.estudianteId));
+    return sendSuccessResponse(res, 200, "Verificación desmarcada. El estudiante vuelve a pendiente.", data);
 };

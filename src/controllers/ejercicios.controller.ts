@@ -3,7 +3,9 @@ import { sendSuccessResponse } from "../utils/JSONResponse";
 import { AppError } from "../utils/AppError";
 import { AuthenticatedRequest } from "../middlewares/auth.middleware";
 import {
+    actualizarEjercicio,
     crearEjercicio,
+    eliminarEjercicio,
     listarEjercicios,
     listarGruposSeleccionados,
     obtenerEjercicio,
@@ -39,6 +41,16 @@ export const obtenerEjercicioController = async (req: Request, res: Response) =>
 export const crearEjercicioController = async (req: Request, res: Response) => {
     const data = await crearEjercicio(usuarioId(req), req.body);
     return sendSuccessResponse(res, 201, "Ejercicio de emergencia registrado correctamente", data);
+};
+
+export const actualizarEjercicioController = async (req: Request, res: Response) => {
+    const data = await actualizarEjercicio(Number(req.params.id), req.body);
+    return sendSuccessResponse(res, 200, "Ejercicio actualizado correctamente", data);
+};
+
+export const eliminarEjercicioController = async (req: Request, res: Response) => {
+    const data = await eliminarEjercicio(Number(req.params.id));
+    return sendSuccessResponse(res, 200, "Ejercicio eliminado correctamente", data);
 };
 
 export const seleccionarGrupoController = async (req: Request, res: Response) => {

@@ -46,11 +46,7 @@ const presentarEjercicio = (
     fecha: formatearFechaEjercicio(ejercicio.fecha),
 });
 
-/**
- * HU-04. Registra un ejercicio de emergencia.
- * El responsable queda tomado de la sesión; no se acepta en el cuerpo de la petición.
- */
-export const crearEjercicio = async (registradoPorId: number, data: EjercicioCreate): Promise<EjercicioRespuesta> => {
+const prepararDatosEjercicio = (data: EjercicioCreate) => {
     const nombre = data.nombre?.trim() ?? "";
     if (nombre.length < 3 || nombre.length > 150) {
         throw new AppError("El nombre del ejercicio debe tener entre 3 y 150 caracteres.", 400);
@@ -81,20 +77,58 @@ export const crearEjercicio = async (registradoPorId: number, data: EjercicioCre
         throw new AppError("La hora de inicio debe tener formato HH:mm.", 400);
     }
 
+    return { nombre, fecha, horaInicio, tipoEscenario: tipo, lugar, descripcion };
+};
+
+const exigirEjercicio = async (id: number) => {
+    if (!Number.isInteger(id) || id < 1) {
+        throw new AppError("El ejercicio indicado no es válido.", 400);
+    }
+    const ejercicio = await prisma.ejercicioEmergencia.findUnique({
+        where: { id },
+        select: { id: true },
+    });
+    if (!ejercicio) {
+        throw new AppError("El ejercicio de emergencia no existe.", 404);
+    }
+    return ejercicio;
+};
+
+/**
+ * HU-04. Registra un ejercicio de emergencia.
+ * El responsable queda tomado de la sesión; no se acepta en el cuerpo de la petición.
+ */
+export const crearEjercicio = async (registradoPorId: number, data: EjercicioCreate): Promise<EjercicioRespuesta> => {
+    const datos = prepararDatosEjercicio(data);
     const ejercicio = await prisma.ejercicioEmergencia.create({
-        data: {
-            nombre,
-            fecha,
-            horaInicio,
-            tipoEscenario: tipo,
-            lugar,
-            descripcion,
-            registradoPorId,
-        },
+        data: { ...datos, registradoPorId },
         select: ejercicioSelect,
     });
 
     return presentarEjercicio(ejercicio);
+};
+
+/** Corrige los datos de un ejercicio ya guardado. El responsable original no cambia. */
+export const actualizarEjercicio = async (id: number, data: EjercicioCreate): Promise<EjercicioRespuesta> => {
+    await exigirEjercicio(id);
+    const datos = prepararDatosEjercicio(data);
+    const ejercicio = await prisma.ejercicioEmergencia.update({
+        where: { id },
+        data: datos,
+        select: ejercicioSelect,
+    });
+    return presentarEjercicio(ejercicio);
+};
+
+/** Elimina el ejercicio junto con sus grupos seleccionados y verificaciones. */
+export const eliminarEjercicio = async (id: number) => {
+    await exigirEjercicio(id);
+    await prisma.$transaction([
+        prisma.verificacionEstudiante.deleteMany({ where: { ejercicioId: id } }),
+        prisma.ejercicioGrupo.deleteMany({ where: { ejercicioId: id } }),
+        prisma.ejercicioEmergencia.delete({ where: { id } }),
+    ]);
+    return { id, eliminado: true };
 };
 
 export type FiltroEjercicios = QueryPagina & {

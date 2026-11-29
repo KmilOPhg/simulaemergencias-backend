@@ -184,3 +184,35 @@ export const listarVerificaciones = async (ejercicioId: number, q?: QueryPagina)
 
     return listaPaginada(verificaciones.map(presentarVerificacion), total, pagina, limite);
 };
+
+/**
+ * Quita la verificación registrada. El estudiante vuelve a pendiente,
+ * que es la ausencia de la fila y no se interpreta como ausencia física.
+ */
+export const eliminarVerificacion = async (ejercicioId: number, estudianteId: number) => {
+    if (!Number.isInteger(ejercicioId) || ejercicioId < 1) {
+        throw new AppError("El ejercicio indicado no es válido.", 400);
+    }
+    if (!Number.isInteger(estudianteId) || estudianteId < 1) {
+        throw new AppError("El estudiante indicado no es válido.", 400);
+    }
+
+    const ejercicio = await prisma.ejercicioEmergencia.findUnique({
+        where: { id: ejercicioId },
+        select: { id: true },
+    });
+    if (!ejercicio) {
+        throw new AppError("El ejercicio de emergencia no existe.", 404);
+    }
+
+    const existente = await prisma.verificacionEstudiante.findUnique({
+        where: { ejercicioId_estudianteId: { ejercicioId, estudianteId } },
+        select: { id: true },
+    });
+    if (!existente) {
+        throw new AppError("Este estudiante no tiene una verificación registrada en este ejercicio.", 404);
+    }
+
+    await prisma.verificacionEstudiante.delete({ where: { id: existente.id } });
+    return { ejercicioId, estudianteId, eliminado: true };
+};
