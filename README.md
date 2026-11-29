@@ -37,8 +37,9 @@ src/
     recursos.*               Módulo de ejemplo (CRUD) — úsalo como plantilla
     estudiantes.*            HU-01, HU-02 y HU-03. Listado, búsqueda y filtro por grupo
     grupos.*                 HU-03 y HU-06. Grupos y estudiantes del grupo
-    ejercicios.*             HU-04, HU-06 y HU-14. Alta, selección de grupo y consulta
+    ejercicios.*             HU-04, HU-05, HU-06, HU-11 y HU-14. Alta, historial y consulta
     verificaciones.*         HU-07 y HU-14. Registro y consulta de verificaciones
+    consolidado / resultados HU-08, HU-09, HU-10, HU-12 y HU-15. Estados, panel y resultados por grupo
   scripts/seed.ts          Roles, permisos, usuario admin inicial
 ```
 
@@ -90,7 +91,7 @@ El rol `user` puede consultar estudiantes y grupos, registrar y consultar ejerci
 
 ## SimulaEmergencias (flujo Must have)
 
-Estas historias cubren la consulta de participantes, el alta del ejercicio, la selección del grupo y la verificación que queda guardada. Los estudiantes y grupos del seed son ficticios: no uses datos reales de menores sin autorización de Ágape School.
+Estas historias cubren la consulta de participantes, el alta del ejercicio, la selección del grupo, la verificación, el historial y el panel consolidado. Los estudiantes y grupos del seed son ficticios: no uses datos reales de menores sin autorización de Ágape School.
 
 ### Reglas de negocio
 
@@ -104,6 +105,9 @@ Estas historias cubren la consulta de participantes, el alta del ejercicio, la s
 - `VERIFICADO` significa que el responsable registró el chequeo. No significa, por sí mismo, que el estudiante estuviera presente o ausente. Pendiente es la ausencia de esa fila y no debe leerse como inasistencia.
 - El listado también acepta `?grupoId=` para ver solo un grupo. Si el grupo no existe responde `404`. Si no tiene estudiantes, el mensaje lo indica y `datos` llega vacío.
 - Ejercicios, grupos seleccionados y verificaciones quedan en PostgreSQL y se vuelven a consultar con los `GET`. Si todavía no hay ejercicios, la consulta lo informa. Si el guardado falla, la API responde el error y no deja el registro a medias.
+- El estado `PENDIENTE` no se guarda como fila. El consolidado lo calcula y lo explica: no equivale a inasistencia.
+- El resumen por grupo y el resumen del ejercicio usan los mismos registros. El panel no propone una acción de refuerzo ni sustituye el protocolo institucional.
+- El historial es de solo lectura. Consultarlo no modifica los ejercicios anteriores.
 
 ### Endpoints
 
@@ -118,6 +122,11 @@ Todos requieren `Authorization: Bearer <token>`.
 | HU-04 | `POST /api/ejercicios` | `ejercicios.crear` |
 | HU-06 | `POST /api/ejercicios/{ejercicioId}/grupos` | `ejercicios.seleccionarGrupo` |
 | HU-07 | `POST /api/ejercicios/{ejercicioId}/verificaciones` | `verificaciones.registrar` |
+| HU-08 | `GET /api/ejercicios/{ejercicioId}/estado` | `verificaciones.consultar` |
+| HU-09, HU-10, HU-15 | `GET /api/ejercicios/{ejercicioId}/consolidado` | `verificaciones.consultar` |
+| HU-05, HU-11 | `GET /api/resultados/historial` | `ejercicios.consultar` |
+| HU-12 | `GET /api/resultados/grupos` | `verificaciones.consultar` |
+| HU-13 | Validaciones de campos, códigos y mensajes de las rutas anteriores | según la ruta |
 | HU-14 | `GET /api/ejercicios`, `GET /api/ejercicios/{id}`, `GET /api/ejercicios/{ejercicioId}/grupos`, `GET /api/ejercicios/{ejercicioId}/verificaciones` | `ejercicios.consultar` o `verificaciones.consultar` |
 
 Registrar un ejercicio:
@@ -159,7 +168,7 @@ GET /api/estudiantes?grupoId=1
 GET /api/estudiantes/codigo/AGAPE-001
 ```
 
-La semilla crea los grupos `1A` (Primero A), `3B` (Tercero B) y `5A` (Quinto A), con cuatro estudiantes ficticios en cada uno. Sus códigos van de `AGAPE-001` a `AGAPE-012`. Si ya existían los códigos `AGP-1001` a `AGP-5004`, el seed los renombra.
+La semilla crea 208 estudiantes ficticios en nueve grupos: Párvulos, Prejardín, Jardín, Transición, Primero A, Segundo A, Tercero A, Cuarto A y Quinto A. Los códigos van de `AGAPE-001` a `AGAPE-208`. `AGAPE-001` sigue siendo Lucía Herrera Díaz, de Primero A. Si ya existían los códigos `AGP-1001` a `AGP-5004`, el seed los renombra. También crea, una sola vez, dos ejercicios de referencia con verificaciones parciales para que el panel y la comparación por grupo tengan datos.
 
 La documentación interactiva de estos contratos está en [http://localhost:1206/api-docs](http://localhost:1206/api-docs).
 

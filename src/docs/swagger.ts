@@ -29,7 +29,7 @@ export const swaggerDocument = {
     title: "simulaemergencias API",
     version: "1.0.0",
     description:
-      "API de SimulaEmergencias para Ágape School. Cubre el flujo Must have de estudiantes, grupos, ejercicios y verificaciones (HU-01, HU-02, HU-03, HU-04, HU-06, HU-07 y HU-14). Los datos de estudiantes sembrados son ficticios.",
+      "API de SimulaEmergencias para Ágape School. Cubre la consulta de estudiantes, el registro de ejercicios, la verificación, el historial y el panel consolidado (HU-01 a HU-15). Los 208 estudiantes sembrados son ficticios.",
   },
   servers: [{ url: "/api" }],
   tags: [
@@ -40,8 +40,8 @@ export const swaggerDocument = {
     { name: "Recursos", description: "Módulo de ejemplo (CRUD)" },
     { name: "Estudiantes", description: "HU-01 y HU-02. Listado y búsqueda por código único" },
     { name: "Grupos", description: "HU-03 y HU-06. Estudiantes de un grupo y grupos disponibles" },
-    { name: "Ejercicios", description: "HU-04, HU-06 y HU-14. Registro, selección de grupo y consulta" },
-    { name: "Verificaciones", description: "HU-07 y HU-14. Registro y consulta de verificaciones" },
+    { name: "Ejercicios", description: "HU-04, HU-05, HU-06, HU-11 y HU-14. Registro, historial y consulta" },
+    { name: "Verificaciones", description: "HU-07, HU-08, HU-09, HU-10, HU-12, HU-14 y HU-15. Registro, estados y panel" },
   ],
   components: {
     securitySchemes: {
@@ -843,6 +843,80 @@ export const swaggerDocument = {
           "403": respuestaError,
           "404": respuestaError,
           "409": respuestaError,
+        },
+      },
+    },
+    "/ejercicios/{ejercicioId}/estado": {
+      get: {
+        tags: ["Verificaciones"],
+        summary: "HU-08. Consultar el estado de verificación",
+        description:
+          "Requiere `verificaciones.consultar`. `VERIFICADO` significa que existe un registro guardado. `PENDIENTE` es la ausencia de esa fila y no indica ausencia del estudiante. El resumen cuenta todo el grupo, no solo la página.",
+        security: bearerAuth,
+        parameters: [
+          { name: "ejercicioId", in: "path", required: true, schema: { type: "integer", minimum: 1 } },
+          { name: "grupoId", in: "query", required: false, schema: { type: "integer", minimum: 1 } },
+          ...paramsPagina,
+        ],
+        responses: {
+          "200": { description: "Estados obtenidos" },
+          "400": respuestaError,
+          "401": respuestaError,
+          "403": respuestaError,
+          "404": respuestaError,
+        },
+      },
+    },
+    "/ejercicios/{ejercicioId}/consolidado": {
+      get: {
+        tags: ["Verificaciones"],
+        summary: "HU-09, HU-10 y HU-15. Panel consolidado del ejercicio",
+        description:
+          "Requiere `verificaciones.consultar`. Devuelve el resumen institucional y los totales por grupo seleccionado. Los valores salen de los registros guardados. Pendiente no equivale a ausente.",
+        security: bearerAuth,
+        parameters: [{ name: "ejercicioId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+        responses: {
+          "200": { description: "Consolidado obtenido" },
+          "401": respuestaError,
+          "403": respuestaError,
+          "404": respuestaError,
+        },
+      },
+    },
+    "/resultados/historial": {
+      get: {
+        tags: ["Ejercicios"],
+        summary: "HU-05 y HU-11. Consultar el historial de ejercicios",
+        description:
+          "Requiere `ejercicios.consultar`. La consulta es de solo lectura e incluye el avance guardado de cada ejercicio. Se puede filtrar por tipo de escenario y fecha.",
+        security: bearerAuth,
+        parameters: [
+          ...paramsPagina,
+          { name: "tipoEscenario", in: "query", required: false, schema: { $ref: "#/components/schemas/TipoEscenario" } },
+          { name: "fecha", in: "query", required: false, schema: { type: "string", format: "date" } },
+        ],
+        responses: {
+          "200": { description: "Historial obtenido" },
+          "400": respuestaError,
+          "401": respuestaError,
+          "403": respuestaError,
+        },
+      },
+    },
+    "/resultados/grupos": {
+      get: {
+        tags: ["Verificaciones"],
+        summary: "HU-12. Consultar resultados por grupo",
+        description:
+          "Requiere `verificaciones.consultar`. Separa los resultados por grupo a partir de los ejercicios en los que el grupo fue seleccionado. No propone una acción de refuerzo.",
+        security: bearerAuth,
+        parameters: [{ name: "grupoId", in: "query", required: false, schema: { type: "integer", minimum: 1 } }],
+        responses: {
+          "200": { description: "Resultados por grupo" },
+          "400": respuestaError,
+          "401": respuestaError,
+          "403": respuestaError,
+          "404": respuestaError,
         },
       },
     },

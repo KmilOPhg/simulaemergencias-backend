@@ -9,6 +9,8 @@ import ejerciciosRoutes from "./ejercicios.routes";
 import verificacionesRoutes from "./verificaciones.routes";
 import gruposRoutes from "./grupos.routes";
 import ejercicioGruposRoutes from "./ejercicioGrupos.routes";
+import consolidadoRoutes from "./consolidado.routes";
+import resultadosRoutes from "./resultados.routes";
 
 const router = Router();
 
@@ -39,7 +41,13 @@ router.use("/ejercicios", ejerciciosRoutes);
 // HU-06. Selección del grupo que se está verificando
 router.use("/ejercicios/:ejercicioId/grupos", ejercicioGruposRoutes);
 
+// HU-08, HU-09, HU-10 y HU-15. Estado y consolidado calculados con lo guardado
+router.use("/ejercicios/:ejercicioId", consolidadoRoutes);
+
 // HU-07 y HU-14. Registro y consulta de verificaciones
 router.use("/ejercicios/:ejercicioId/verificaciones", verificacionesRoutes);
+
+// HU-11 y HU-12. Historial y resultados por grupo
+router.use("/resultados", resultadosRoutes);
 
 export default router;
