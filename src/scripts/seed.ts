@@ -1,6 +1,13 @@
 import "dotenv/config";
 import bcrypt from "bcrypt";
 import { prisma } from "../../lib/prisma";
+import { TipoEscenario } from "../generated/prisma/client";
+import { parsearFechaEjercicio } from "../constants/emergencias.constants";
+import {
+    GRUPOS_INSTITUCIONALES,
+    construirEstudiantesFicticios,
+    verificacionDeReferencia,
+} from "./datosFicticios";
 
 // ─── Roles ───────────────────────────────────────────────────────────────────
 
@@ -131,30 +138,10 @@ async function seedUsuarioAdmin() {
     console.log("  ⚠ Cambia esta contraseña antes de ir a producción.");
 }
 
-// Datos ficticios para el prototipo. No corresponden a estudiantes reales de Ágape School.
-const GRUPOS = [
-    { codigo: "1A", nombre: "Primero A" },
-    { codigo: "3B", nombre: "Tercero B" },
-    { codigo: "5A", nombre: "Quinto A" },
-] as const;
-
-const ESTUDIANTES = [
-    { codigoUnico: "AGAPE-001", codigoAnterior: "AGP-1001", nombres: "Lucía", apellidos: "Herrera Díaz", grupo: "1A" },
-    { codigoUnico: "AGAPE-002", codigoAnterior: "AGP-1002", nombres: "Mateo", apellidos: "Rojas Peña", grupo: "1A" },
-    { codigoUnico: "AGAPE-003", codigoAnterior: "AGP-1003", nombres: "Sofía", apellidos: "Castro Luna", grupo: "1A" },
-    { codigoUnico: "AGAPE-004", codigoAnterior: "AGP-1004", nombres: "Emiliano", apellidos: "Vargas Ortiz", grupo: "1A" },
-    { codigoUnico: "AGAPE-005", codigoAnterior: "AGP-3001", nombres: "Valentina", apellidos: "Morales Ruiz", grupo: "3B" },
-    { codigoUnico: "AGAPE-006", codigoAnterior: "AGP-3002", nombres: "Samuel", apellidos: "Delgado Cruz", grupo: "3B" },
-    { codigoUnico: "AGAPE-007", codigoAnterior: "AGP-3003", nombres: "Isabella", apellidos: "Núñez Pardo", grupo: "3B" },
-    { codigoUnico: "AGAPE-008", codigoAnterior: "AGP-3004", nombres: "Tomás", apellidos: "Guerrero Silva", grupo: "3B" },
-    { codigoUnico: "AGAPE-009", codigoAnterior: "AGP-5001", nombres: "Camila", apellidos: "Restrepo Gil", grupo: "5A" },
-    { codigoUnico: "AGAPE-010", codigoAnterior: "AGP-5002", nombres: "Juan", apellidos: "Osorio Méndez", grupo: "5A" },
-    { codigoUnico: "AGAPE-011", codigoAnterior: "AGP-5003", nombres: "Mariana", apellidos: "Cifuentes León", grupo: "5A" },
-    { codigoUnico: "AGAPE-012", codigoAnterior: "AGP-5004", nombres: "Andrés", apellidos: "Palacios Ríos", grupo: "5A" },
-] as const;
+const ESTUDIANTES = construirEstudiantesFicticios();
 
 async function seedGruposYEstudiantes() {
-    for (const grupo of GRUPOS) {
+    for (const grupo of GRUPOS_INSTITUCIONALES) {
         await prisma.grupo.upsert({
             where: { codigo: grupo.codigo },
             create: { codigo: grupo.codigo, nombre: grupo.nombre, activo: true },
@@ -170,7 +157,9 @@ async function seedGruposYEstudiantes() {
         if (!grupoId) {
             throw new Error(`No existe el grupo ${estudiante.grupo} para sembrar estudiantes`);
         }
-        const anterior = await prisma.estudiante.findUnique({ where: { codigoUnico: estudiante.codigoAnterior } });
+        const anterior = estudiante.codigoAnterior
+            ? await prisma.estudiante.findUnique({ where: { codigoUnico: estudiante.codigoAnterior } })
+            : null;
         const actual = await prisma.estudiante.findUnique({ where: { codigoUnico: estudiante.codigoUnico } });
         if (anterior && !actual) {
             await prisma.estudiante.update({
@@ -196,7 +185,111 @@ async function seedGruposYEstudiantes() {
         });
     }
 
-    console.log(`✔ Grupos ficticios: ${GRUPOS.length}. Estudiantes ficticios: ${ESTUDIANTES.length}.`);
+    const verificaciones = await prisma.verificacionEstudiante.findMany({
+        select: { id: true, grupoId: true, estudiante: { select: { grupoId: true } } },
+    });
+    for (const verificacion of verificaciones) {
+        if (verificacion.grupoId !== verificacion.estudiante.grupoId) {
+            await prisma.verificacionEstudiante.update({
+                where: { id: verificacion.id },
+                data: { grupoId: verificacion.estudiante.grupoId },
+            });
+        }
+    }
+
+    const grupoAnterior = await prisma.grupo.findUnique({
+        where: { codigo: "3B" },
+        include: { _count: { select: { estudiantes: true } } },
+    });
+    if (grupoAnterior && grupoAnterior._count.estudiantes === 0) {
+        await prisma.grupo.update({ where: { id: grupoAnterior.id }, data: { activo: false } });
+    }
+
+    console.log(`✔ Grupos ficticios: ${GRUPOS_INSTITUCIONALES.length}. Estudiantes ficticios: ${ESTUDIANTES.length}.`);
+}
+
+const EJERCICIOS_REFERENCIA = [
+    {
+        clave: "sismo" as const,
+        nombre: "Simulacro de sismo — evacuación al parque",
+        fecha: "2026-08-10",
+        horaInicio: "09:00",
+        tipoEscenario: TipoEscenario.SISMO,
+        lugar: "Parque Simón Bolívar",
+        descripcion: "Ejercicio ficticio de referencia. Los registros no corresponden a personas reales.",
+    },
+    {
+        clave: "incendio" as const,
+        nombre: "Simulacro de incendio — punto de encuentro",
+        fecha: "2026-10-15",
+        horaInicio: "10:30",
+        tipoEscenario: TipoEscenario.INCENDIO,
+        lugar: "Patio central",
+        descripcion: "Ejercicio ficticio para comparar el avance del registro entre grupos.",
+    },
+];
+
+async function seedEjerciciosReferencia() {
+    const email = process.env.SEED_ADMIN_EMAIL || "admin@example.com";
+    const admin = await prisma.usuario.findUnique({ where: { email }, select: { id: true } });
+    if (!admin) {
+        console.log("✔ Sin usuario admin: no se crean ejercicios de referencia.");
+        return;
+    }
+
+    const grupos = await prisma.grupo.findMany({
+        where: { activo: true, codigo: { in: GRUPOS_INSTITUCIONALES.map((grupo) => grupo.codigo) } },
+        select: { id: true, codigo: true },
+    });
+    const estudiantes = await prisma.estudiante.findMany({
+        where: { activo: true, grupoId: { in: grupos.map((grupo) => grupo.id) } },
+        select: { id: true, codigoUnico: true, grupoId: true, grupo: { select: { codigo: true } } },
+    });
+
+    for (const ejercicio of EJERCICIOS_REFERENCIA) {
+        const existente = await prisma.ejercicioEmergencia.findFirst({
+            where: { nombre: ejercicio.nombre },
+            select: { id: true },
+        });
+        if (existente) {
+            console.log(`✔ Ejercicio de referencia ya existe (${ejercicio.nombre}).`);
+            continue;
+        }
+
+        const fecha = parsearFechaEjercicio(ejercicio.fecha);
+        if (!fecha) throw new Error(`Fecha inválida en el ejercicio de referencia ${ejercicio.nombre}`);
+
+        const creado = await prisma.ejercicioEmergencia.create({
+            data: {
+                nombre: ejercicio.nombre,
+                fecha,
+                horaInicio: ejercicio.horaInicio,
+                tipoEscenario: ejercicio.tipoEscenario,
+                lugar: ejercicio.lugar,
+                descripcion: ejercicio.descripcion,
+                registradoPorId: admin.id,
+                gruposSeleccionados: {
+                    create: grupos.map((grupo) => ({ grupoId: grupo.id, seleccionadoPorId: admin.id })),
+                },
+            },
+            select: { id: true },
+        });
+
+        const verificaciones = estudiantes
+            .filter((estudiante) => verificacionDeReferencia(ejercicio.clave, estudiante.grupo.codigo, estudiante.codigoUnico))
+            .map((estudiante) => ({
+                ejercicioId: creado.id,
+                estudianteId: estudiante.id,
+                grupoId: estudiante.grupoId,
+                registradoPorId: admin.id,
+                observacion: "Registro ficticio de referencia.",
+            }));
+
+        if (verificaciones.length > 0) {
+            await prisma.verificacionEstudiante.createMany({ data: verificaciones, skipDuplicates: true });
+        }
+        console.log(`✔ Ejercicio de referencia: ${ejercicio.nombre} (${verificaciones.length} verificaciones).`);
+    }
 }
 
 async function main() {
@@ -205,6 +298,7 @@ async function main() {
     await seedRolPermisos();
     await seedUsuarioAdmin();
     await seedGruposYEstudiantes();
+    await seedEjerciciosReferencia();
 }
 
 main()
